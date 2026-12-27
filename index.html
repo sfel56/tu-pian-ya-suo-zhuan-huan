@@ -1,0 +1,1098 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>图片压缩转换</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: #0f1115;
+    color: #e8eaed;
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    font-size: 15px;
+    line-height: 1.55;
+    padding-bottom: 48px;
+    padding-bottom: calc(48px + env(safe-area-inset-bottom));
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 22px 16px 0 16px; }
+  h1 { font-size: 24px; margin: 0 0 4px 0; font-weight: 700; letter-spacing: 0.5px; }
+  .sub { color: #9aa3b2; font-size: 13px; margin: 0 0 18px 0; }
+  .card {
+    background: #171a21;
+    border: 1px solid #262b36;
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .card-title { font-size: 14px; font-weight: 700; color: #c9d1de; margin: 0 0 12px 0; }
+
+  /* 上传区 */
+  .drop {
+    display: block;
+    border: 2px dashed #333b4d;
+    border-radius: 12px;
+    padding: 30px 16px;
+    text-align: center;
+    cursor: pointer;
+    background: #12151c;
+  }
+  .drop:active { border-color: #2fbf9b; }
+  .drop.drag { border-color: #2fbf9b; background: #14201c; }
+  .drop svg { display: block; margin: 0 auto 10px auto; }
+  .drop .big { font-size: 16px; font-weight: 700; color: #e8eaed; }
+  .drop .small { font-size: 12px; color: #8a93a5; margin-top: 6px; }
+  #fileInput { display: none; }
+
+  /* 原图信息 */
+  #origBox { display: none; margin-top: 14px; }
+  .preview-frame {
+    background-color: #1e222c;
+    background-image:
+      linear-gradient(45deg, #262b36 25%, transparent 25%, transparent 75%, #262b36 75%),
+      linear-gradient(45deg, #262b36 25%, transparent 25%, transparent 75%, #262b36 75%);
+    background-size: 16px 16px;
+    background-position: 0 0, 8px 8px;
+    border-radius: 10px;
+    padding: 8px;
+    text-align: center;
+  }
+  .preview-frame img { max-width: 100%; max-height: 300px; display: block; margin: 0 auto; border-radius: 6px; }
+  .meta { margin-top: 10px; font-size: 13px; color: #9aa3b2; word-break: break-all; }
+  .meta b { color: #e8eaed; font-weight: 600; }
+  .meta .row { margin: 2px 0; }
+
+  /* 设置 */
+  .field { margin-bottom: 18px; }
+  .field:last-child { margin-bottom: 0; }
+  .field-label { display: block; font-size: 13px; color: #9aa3b2; margin-bottom: 8px; }
+  .field-label b { color: #e8eaed; }
+  .width-row { display: flex; align-items: center; }
+  .width-row input[type="number"] {
+    width: 130px; height: 44px;
+    background: #0f1115; color: #e8eaed;
+    border: 1px solid #333b4d; border-radius: 9px;
+    padding: 0 12px; font-size: 16px; outline: none;
+  }
+  .width-row input[type="number"]:focus { border-color: #2fbf9b; }
+  .width-row .unit { color: #8a93a5; margin-left: 8px; font-size: 13px; }
+  .chips { display: flex; flex-wrap: wrap; margin-top: 10px; }
+  .chip {
+    min-height: 38px; padding: 6px 14px; margin: 0 8px 8px 0;
+    background: #1e222c; color: #c9d1de;
+    border: 1px solid #333b4d; border-radius: 999px;
+    font-size: 13px; cursor: pointer;
+  }
+  .chip.active { background: #123a30; border-color: #2fbf9b; color: #5ee0c0; }
+  .quality-row { display: flex; align-items: center; }
+  .quality-row input[type="range"] { flex: 1; height: 44px; margin: 0; }
+  .quality-val {
+    width: 58px; text-align: center; font-size: 16px; font-weight: 700; color: #5ee0c0;
+  }
+  .hint { font-size: 12px; color: #7c8598; margin-top: 4px; }
+  .dim { opacity: 0.45; }
+  .seg { display: flex; flex-wrap: wrap; justify-content: space-between; }
+  .seg button {
+    flex: 0 0 23.5%; min-height: 46px; margin: 0 0 8px 0;
+    background: #1e222c; color: #c9d1de;
+    border: 1px solid #333b4d; border-radius: 10px;
+    font-size: 15px; font-weight: 600; cursor: pointer; padding: 8px 2px;
+  }
+  .seg button.active { background: #123a30; border-color: #2fbf9b; color: #5ee0c0; }
+  .seg button small { display: block; font-size: 11px; font-weight: 400; color: #8a93a5; margin-top: 1px; }
+  .seg button.active small { color: #3fae90; }
+  #icoField { display: none; }
+
+  .primary {
+    display: block; width: 100%; min-height: 50px;
+    background: #1d9e7d; color: #ffffff; border: none; border-radius: 11px;
+    font-size: 16px; font-weight: 700; cursor: pointer; padding: 12px;
+  }
+  .primary:active { background: #178a6b; }
+  .primary:disabled { background: #2a2f3a; color: #7c8598; cursor: default; }
+
+  /* 结果 */
+  #resultBox { display: none; }
+  .stats { display: flex; flex-wrap: wrap; margin: 12px -4px 0 -4px; }
+  .stat {
+    flex: 1 1 30%; min-width: 96px; margin: 0 4px 8px 4px;
+    background: #12151c; border: 1px solid #262b36; border-radius: 10px;
+    padding: 10px 8px; text-align: center;
+  }
+  .stat .k { font-size: 11px; color: #8a93a5; }
+  .stat .v { font-size: 16px; font-weight: 700; color: #e8eaed; margin-top: 2px; word-break: break-all; }
+  .stat .v.good { color: #5ee0c0; }
+  .stat .v.bad { color: #f0a35e; }
+  .notice {
+    display: none; margin-top: 10px; padding: 10px 12px;
+    background: #2a2113; border: 1px solid #5a451c; border-radius: 10px;
+    color: #f0c98a; font-size: 13px;
+  }
+  .save-hint { text-align: center; color: #9aa3b2; font-size: 13px; margin: 12px 0 10px 0; }
+  .save-hint b { color: #5ee0c0; }
+  .download {
+    display: block; text-align: center; text-decoration: none;
+    min-height: 48px; line-height: 48px;
+    background: #1e222c; color: #e8eaed;
+    border: 1px solid #333b4d; border-radius: 11px;
+    font-size: 15px; font-weight: 600;
+  }
+  .download:active { border-color: #2fbf9b; }
+  .error {
+    display: none; margin-top: 12px; padding: 10px 12px;
+    background: #2c1618; border: 1px solid #5c262b; border-radius: 10px;
+    color: #f2a3a8; font-size: 13px;
+  }
+
+  /* 支持格式表 */
+  table.support { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.support th, table.support td {
+    border: 1px solid #262b36; padding: 8px 10px; text-align: left; vertical-align: top;
+  }
+  table.support th { color: #c9d1de; background: #12151c; white-space: nowrap; width: 52px; }
+  table.support td { color: #9aa3b2; }
+  table.support td b { color: #e8eaed; font-weight: 600; }
+
+  .footer { text-align: center; margin-top: 22px; font-size: 13px; color: #7c8598; }
+  .footer a {
+    color: #9aa3b2; text-decoration: none;
+    display: inline-block; padding: 10px 14px; min-height: 40px;
+  }
+  .footer a:active { color: #5ee0c0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>图片压缩转换</h1>
+  <p class="sub">压缩体积、缩放尺寸、多种格式互转。图片只在你的浏览器里处理，不上传服务器。</p>
+
+  <div class="card">
+    <p class="card-title">1. 选择图片</p>
+    <label class="drop" id="dropZone" for="fileInput">
+      <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#2fbf9b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+        <circle cx="8.5" cy="8.5" r="1.6"></circle>
+        <path d="M21 15l-5-5L5 21"></path>
+      </svg>
+      <span class="big">点击选择图片</span>
+      <div class="small">电脑上也可以把图片拖到这里<br>
+      支持输入 JPG、PNG、WebP、GIF、BMP、SVG、AVIF、ICO（动图只取第一帧）<br>
+      HEIC / TIFF 多数安卓浏览器解不了，选到会给出处理办法</div>
+    </label>
+    <input type="file" id="fileInput" accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp,.svg,.avif,.ico,.heic,.heif,.tif,.tiff">
+    <div class="error" id="errorBox"></div>
+
+    <div id="origBox">
+      <div class="preview-frame"><img id="origImg" alt="原图预览"></div>
+      <div class="meta">
+        <div class="row">文件：<b id="origName"></b></div>
+        <div class="row">原图：<b id="origInfo"></b></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="card-title">2. 压缩设置</p>
+
+    <div class="field">
+      <label class="field-label" for="maxWidth"><b>最大宽度</b>（超过才缩小，不放大；留空表示不限制；转 ICO 时按图标尺寸）</label>
+      <div class="width-row">
+        <input type="number" id="maxWidth" value="1920" min="16" max="20000" inputmode="numeric">
+        <span class="unit">像素 px</span>
+      </div>
+      <div class="chips" id="widthChips">
+        <button type="button" class="chip" data-w="800">800</button>
+        <button type="button" class="chip" data-w="1080">1080</button>
+        <button type="button" class="chip" data-w="1280">1280</button>
+        <button type="button" class="chip active" data-w="1920">1920</button>
+        <button type="button" class="chip" data-w="">原图宽度</button>
+      </div>
+    </div>
+
+    <div class="field" id="qualityField">
+      <label class="field-label" for="quality"><b>压缩质量</b>（数值越小文件越小，画质越低）</label>
+      <div class="quality-row">
+        <input type="range" id="quality" min="10" max="100" step="1" value="82">
+        <span class="quality-val" id="qualityVal">82</span>
+      </div>
+      <div class="hint" id="qualityHint">常用 75～85，体积和画质比较平衡。</div>
+    </div>
+
+    <div class="field">
+      <span class="field-label"><b>输出格式</b></span>
+      <div class="seg" id="formatSeg">
+        <button type="button" data-fmt="jpg" class="active">JPG<small>照片首选</small></button>
+        <button type="button" data-fmt="png">PNG<small>无损透明</small></button>
+        <button type="button" data-fmt="webp">WebP<small>体积更小</small></button>
+        <button type="button" data-fmt="avif">AVIF<small>最新更小</small></button>
+        <button type="button" data-fmt="bmp">BMP<small>无损体积大</small></button>
+        <button type="button" data-fmt="gif">GIF<small>256色单帧</small></button>
+        <button type="button" data-fmt="ico">ICO<small>图标文件</small></button>
+      </div>
+      <div class="hint" id="formatHint">转 JPG / BMP 时透明区域会填成白色底；AVIF 需要浏览器支持，不支持会自动回退并提示。</div>
+    </div>
+
+    <div class="field" id="icoField">
+      <span class="field-label"><b>ICO 图标尺寸</b>（等比缩放居中，空白处透明）</span>
+      <div class="chips" id="icoChips">
+        <button type="button" class="chip" data-s="16">16</button>
+        <button type="button" class="chip" data-s="32">32</button>
+        <button type="button" class="chip" data-s="48">48</button>
+        <button type="button" class="chip active" data-s="64">64</button>
+        <button type="button" class="chip" data-s="128">128</button>
+        <button type="button" class="chip" data-s="256">256</button>
+      </div>
+    </div>
+
+    <button type="button" class="primary" id="convertBtn" disabled>先选择图片</button>
+  </div>
+
+  <div class="card" id="resultBox">
+    <p class="card-title">3. 处理结果</p>
+    <div class="preview-frame"><img id="resultImg" alt="处理后的图片，长按保存"></div>
+    <div class="stats">
+      <div class="stat"><div class="k">输出尺寸</div><div class="v" id="statSize">-</div></div>
+      <div class="stat"><div class="k">文件大小</div><div class="v" id="statBytes">-</div></div>
+      <div class="stat"><div class="k">相比原图</div><div class="v" id="statRatio">-</div></div>
+    </div>
+    <div class="notice" id="noticeBox"></div>
+    <p class="save-hint">手机上<b>长按上方图片</b>即可保存；ICO / BMP 等格式长按存不了时，点下面的按钮下载。</p>
+    <a class="download" id="downloadLink" href="#" download="image.jpg">下载处理后的图片</a>
+  </div>
+
+  <div class="card">
+    <p class="card-title">支持格式与限制</p>
+    <table class="support">
+      <tr>
+        <th>输入</th>
+        <td><b>JPG、PNG、WebP、BMP、ICO</b> 直接处理；<b>GIF、动图 WebP、APNG 只取第一帧</b>；<b>SVG</b> 会栅格化成位图再转换（没有宽高时按长边 1024 像素，长边上限 4096）；<b>AVIF</b> 取决于当前浏览器能否解码。</td>
+      </tr>
+      <tr>
+        <th>输出</th>
+        <td><b>JPG</b>（白底）、<b>PNG</b>（无损、透明）、<b>WebP</b>、<b>AVIF</b>（浏览器不支持编码时自动回退 PNG 并提示）、<b>BMP</b>（24 位无损、白底、体积大）、<b>GIF</b>（静态单帧、最多 256 色）、<b>ICO</b>（内嵌 PNG，16～256 像素）。</td>
+      </tr>
+      <tr>
+        <th>限制</th>
+        <td><b>HEIC / HEIF、TIFF</b> 多数安卓浏览器（包括 Via）无法解码，选到时会提示先另存为 JPG / PNG；SVG 里引用外部图片或字体的部分可能丢失；GIF 输出不是动图，照片可能有色带，大图转 GIF 较慢，建议先减小最大宽度。</td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="footer">
+    <a href="https://123476.xyz">&larr; 返回工具导航</a>
+  </div>
+</div>
+
+<script>
+(function () {
+  var fileInput = document.getElementById('fileInput');
+  var dropZone = document.getElementById('dropZone');
+  var errorBox = document.getElementById('errorBox');
+  var origBox = document.getElementById('origBox');
+  var origImg = document.getElementById('origImg');
+  var origName = document.getElementById('origName');
+  var origInfo = document.getElementById('origInfo');
+  var maxWidthInput = document.getElementById('maxWidth');
+  var widthChips = document.getElementById('widthChips');
+  var qualityInput = document.getElementById('quality');
+  var qualityVal = document.getElementById('qualityVal');
+  var qualityField = document.getElementById('qualityField');
+  var qualityHint = document.getElementById('qualityHint');
+  var formatSeg = document.getElementById('formatSeg');
+  var icoField = document.getElementById('icoField');
+  var icoChips = document.getElementById('icoChips');
+  var convertBtn = document.getElementById('convertBtn');
+  var resultBox = document.getElementById('resultBox');
+  var resultImg = document.getElementById('resultImg');
+  var statSize = document.getElementById('statSize');
+  var statBytes = document.getElementById('statBytes');
+  var statRatio = document.getElementById('statRatio');
+  var noticeBox = document.getElementById('noticeBox');
+  var downloadLink = document.getElementById('downloadLink');
+
+  var sourceImg = null;      // 已解码的原图 Image 对象
+  var sourceName = '';       // 原文件名
+  var sourceBytes = 0;       // 原文件字节数
+  var sourceW = 0;
+  var sourceH = 0;
+  var sourceExt = '';        // 原图扩展名（小写）
+  var outFormat = 'jpg';     // jpg / png / webp / avif / bmp / gif / ico
+  var icoSize = 64;
+
+  function formatBytes(n) {
+    if (n < 1024) { return n + ' B'; }
+    if (n < 1024 * 1024) { return (n / 1024).toFixed(1) + ' KB'; }
+    return (n / 1024 / 1024).toFixed(2) + ' MB';
+  }
+
+  function showError(msg) {
+    errorBox.innerHTML = msg;
+    errorBox.style.display = 'block';
+  }
+  function hideError() {
+    errorBox.style.display = 'none';
+    errorBox.innerHTML = '';
+  }
+
+  function baseName(name) {
+    var dot = name.lastIndexOf('.');
+    if (dot > 0) { return name.substring(0, dot); }
+    return name || 'image';
+  }
+
+  function getExt(name) {
+    var dot = (name || '').lastIndexOf('.');
+    if (dot < 0) { return ''; }
+    return name.substring(dot + 1).toLowerCase();
+  }
+
+  //__ENCODERS_START__
+  // 以下为纯函数：SVG 尺寸解析、BMP/GIF/ICO 手动编码、Base64 互转（无外部库）
+
+  function svgAttr(tag, name) {
+    var re = new RegExp('\\b' + name + '\\s*=\\s*["\']([^"\']*)["\']', 'i');
+    var m = tag.match(re);
+    return m ? m[1] : null;
+  }
+
+  function parseSvgLength(v) {
+    if (!v) { return 0; }
+    if (v.indexOf('%') >= 0) { return 0; }
+    var n = parseFloat(v);
+    if (isNaN(n) || n <= 0) { return 0; }
+    return n;
+  }
+
+  // 决定 SVG 栅格化尺寸：有宽高用宽高；只有 viewBox 时按长边 1024；
+  // 都没有时 1024x768。长边上限 4096，避免超大画布把手机拖垮。
+  function parseSvgSize(text) {
+    var m = text.match(/<svg[^>]*>/i);
+    var tag = m ? m[0] : '';
+    var w = parseSvgLength(svgAttr(tag, 'width'));
+    var h = parseSvgLength(svgAttr(tag, 'height'));
+    var vbW = 0;
+    var vbH = 0;
+    var vb = svgAttr(tag, 'viewBox');
+    if (vb) {
+      var parts = vb.replace(/^\s+|\s+$/g, '').split(/[\s,]+/);
+      if (parts.length >= 4) {
+        vbW = parseFloat(parts[2]);
+        vbH = parseFloat(parts[3]);
+        if (isNaN(vbW) || vbW <= 0) { vbW = 0; }
+        if (isNaN(vbH) || vbH <= 0) { vbH = 0; }
+      }
+    }
+    if (w > 0 && h > 0) {
+      // 用声明尺寸
+    } else if (vbW > 0 && vbH > 0) {
+      if (w > 0) { h = w * vbH / vbW; }
+      else if (h > 0) { w = h * vbW / vbH; }
+      else {
+        var scale = 1024 / Math.max(vbW, vbH);
+        w = vbW * scale;
+        h = vbH * scale;
+      }
+    } else if (w > 0) { h = w; }
+    else if (h > 0) { w = h; }
+    else { w = 1024; h = 768; }
+
+    var longest = Math.max(w, h);
+    if (longest > 4096) {
+      w = w * 4096 / longest;
+      h = h * 4096 / longest;
+    }
+    return {
+      w: Math.max(1, Math.round(w)),
+      h: Math.max(1, Math.round(h))
+    };
+  }
+
+  // 把确定的宽高写回 <svg> 标签，保证浏览器按这个尺寸栅格化
+  function applySvgSize(text, w, h) {
+    var m = text.match(/<svg[^>]*>/i);
+    if (!m) { return text; }
+    var tag = m[0];
+    var newTag = tag.replace(/\s(width|height)\s*=\s*("[^"]*"|'[^']*')/gi, '');
+    newTag = newTag.replace(/<svg/i, '<svg width="' + w + '" height="' + h + '"');
+    var idx = text.indexOf(tag);
+    return text.substring(0, idx) + newTag + text.substring(idx + tag.length);
+  }
+
+  function bytesToBase64(bytes) {
+    var binary = '';
+    var chunk = 32768;
+    var i;
+    for (i = 0; i < bytes.length; i += chunk) {
+      var part = bytes.subarray ? bytes.subarray(i, i + chunk) : bytes.slice(i, i + chunk);
+      binary += String.fromCharCode.apply(null, part);
+    }
+    return btoa(binary);
+  }
+
+  function base64ToBytes(b64) {
+    var binary = atob(b64);
+    var bytes = new Uint8Array(binary.length);
+    var i;
+    for (i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i) & 255;
+    }
+    return bytes;
+  }
+
+  function setU16(bytes, offset, value) {
+    bytes[offset] = value & 255;
+    bytes[offset + 1] = (value >> 8) & 255;
+  }
+  function setU32(bytes, offset, value) {
+    bytes[offset] = value & 255;
+    bytes[offset + 1] = (value >> 8) & 255;
+    bytes[offset + 2] = (value >> 16) & 255;
+    bytes[offset + 3] = (value >> 24) & 255;
+  }
+
+  // 24 位 BMP（白底已在绘制时处理），行尾补齐到 4 字节
+  function encodeBMP(imageData, w, h) {
+    var rowSize = Math.floor((w * 3 + 3) / 4) * 4;
+    var imgSize = rowSize * h;
+    var fileSize = 54 + imgSize;
+    var bytes = new Uint8Array(fileSize);
+    var data = imageData.data;
+    bytes[0] = 66; // B
+    bytes[1] = 77; // M
+    setU32(bytes, 2, fileSize);
+    setU32(bytes, 10, 54);       // 像素数据偏移
+    setU32(bytes, 14, 40);       // BITMAPINFOHEADER 长度
+    setU32(bytes, 18, w);
+    setU32(bytes, 22, h);        // 正数表示自下而上
+    setU16(bytes, 26, 1);        // planes
+    setU16(bytes, 28, 24);       // 每像素位数
+    setU32(bytes, 30, 0);        // 不压缩
+    setU32(bytes, 34, imgSize);
+    setU32(bytes, 38, 2835);     // 72 DPI
+    setU32(bytes, 42, 2835);
+    var x, y, src, dst, rowOffset;
+    for (y = 0; y < h; y++) {
+      rowOffset = 54 + (h - 1 - y) * rowSize;
+      for (x = 0; x < w; x++) {
+        src = (y * w + x) * 4;
+        dst = rowOffset + x * 3;
+        bytes[dst] = data[src + 2];     // B
+        bytes[dst + 1] = data[src + 1]; // G
+        bytes[dst + 2] = data[src];     // R
+      }
+    }
+    return bytes;
+  }
+
+  // ICO 容器：内嵌一张 PNG
+  function encodeICO(pngBytes, size) {
+    var bytes = new Uint8Array(22 + pngBytes.length);
+    setU16(bytes, 0, 0);          // reserved
+    setU16(bytes, 2, 1);          // type = icon
+    setU16(bytes, 4, 1);          // 图片数量
+    bytes[6] = size >= 256 ? 0 : size;  // 宽度，256 记为 0
+    bytes[7] = size >= 256 ? 0 : size;  // 高度
+    bytes[8] = 0;                 // 调色板颜色数
+    bytes[9] = 0;                 // reserved
+    setU16(bytes, 10, 1);         // planes
+    setU16(bytes, 12, 32);        // 每像素位数
+    setU32(bytes, 14, pngBytes.length);
+    setU32(bytes, 18, 22);        // PNG 数据偏移
+    bytes.set(pngBytes, 22);
+    return bytes;
+  }
+
+  function gifMakeBox(entries) {
+    var rMin = 31, rMax = 0, gMin = 31, gMax = 0, bMin = 31, bMax = 0;
+    var count = 0;
+    var i, e;
+    for (i = 0; i < entries.length; i++) {
+      e = entries[i];
+      if (e.r < rMin) { rMin = e.r; }
+      if (e.r > rMax) { rMax = e.r; }
+      if (e.g < gMin) { gMin = e.g; }
+      if (e.g > gMax) { gMax = e.g; }
+      if (e.b < bMin) { bMin = e.b; }
+      if (e.b > bMax) { bMax = e.b; }
+      count += e.count;
+    }
+    return {
+      entries: entries, count: count,
+      rRange: rMax - rMin, gRange: gMax - gMin, bRange: bMax - bMin
+    };
+  }
+
+  // 中位切分生成最多 maxColors 色的调色板
+  function gifBuildPalette(entries, maxColors) {
+    var palette = [];
+    var i, j;
+    if (entries.length <= maxColors) {
+      for (i = 0; i < entries.length; i++) {
+        palette.push([
+          Math.round(entries[i].sr / entries[i].count),
+          Math.round(entries[i].sg / entries[i].count),
+          Math.round(entries[i].sb / entries[i].count)
+        ]);
+      }
+      return palette;
+    }
+    var boxes = [gifMakeBox(entries)];
+    while (boxes.length < maxColors) {
+      var bestIdx = -1;
+      var bestScore = -1;
+      for (i = 0; i < boxes.length; i++) {
+        if (boxes[i].entries.length < 2) { continue; }
+        var range = Math.max(boxes[i].rRange, boxes[i].gRange, boxes[i].bRange);
+        if (range <= 0) { continue; }
+        var score = range * boxes[i].count;
+        if (score > bestScore) { bestScore = score; bestIdx = i; }
+      }
+      if (bestIdx < 0) { break; }
+      var box = boxes[bestIdx];
+      var channel = 'r';
+      if (box.gRange >= box.rRange && box.gRange >= box.bRange) { channel = 'g'; }
+      else if (box.bRange >= box.rRange && box.bRange >= box.gRange) { channel = 'b'; }
+      box.entries.sort(function (a, b) {
+        if (a[channel] !== b[channel]) { return a[channel] - b[channel]; }
+        return b.count - a.count;
+      });
+      var half = box.count / 2;
+      var acc = 0;
+      var split = 1;
+      for (i = 0; i < box.entries.length - 1; i++) {
+        acc += box.entries[i].count;
+        split = i + 1;
+        if (acc >= half) { break; }
+      }
+      var left = gifMakeBox(box.entries.slice(0, split));
+      var right = gifMakeBox(box.entries.slice(split));
+      boxes.splice(bestIdx, 1, left, right);
+    }
+    for (i = 0; i < boxes.length; i++) {
+      var sr = 0, sg = 0, sb = 0, cnt = 0;
+      for (j = 0; j < boxes[i].entries.length; j++) {
+        sr += boxes[i].entries[j].sr;
+        sg += boxes[i].entries[j].sg;
+        sb += boxes[i].entries[j].sb;
+        cnt += boxes[i].entries[j].count;
+      }
+      palette.push([
+        Math.round(sr / cnt),
+        Math.round(sg / cnt),
+        Math.round(sb / cnt)
+      ]);
+    }
+    return palette;
+  }
+
+  // GIF LZW 压缩（最小码长 8）
+  function gifLzw(indices) {
+    var minCode = 8;
+    var clearCode = 256;
+    var eoiCode = 257;
+    var out = [];
+    var cur = 0;
+    var curBits = 0;
+    var dict = {};
+    var nextCode = 258;
+    var codeSize = 9;
+
+    function emit(code) {
+      cur = cur | (code << curBits);
+      curBits += codeSize;
+      while (curBits >= 8) {
+        out.push(cur & 255);
+        cur = cur >> 8;
+        curBits -= 8;
+      }
+    }
+    function resetDict() {
+      dict = {};
+      nextCode = 258;
+      codeSize = 9;
+    }
+
+    resetDict();
+    emit(clearCode);
+    var prefix = indices[0];
+    var i, k, key, existing;
+    for (i = 1; i < indices.length; i++) {
+      k = indices[i];
+      key = prefix * 256 + k;
+      existing = dict[key];
+      if (existing !== undefined) {
+        prefix = existing;
+      } else {
+        emit(prefix);
+        if (nextCode < 4096) {
+          dict[key] = nextCode;
+          nextCode++;
+          if (nextCode > (1 << codeSize) && codeSize < 12) {
+            codeSize++;
+          }
+        } else {
+          emit(clearCode);
+          resetDict();
+        }
+        prefix = k;
+      }
+    }
+    emit(prefix);
+    emit(eoiCode);
+    if (curBits > 0) {
+      out.push(cur & 255);
+    }
+    return out;
+  }
+
+  // 静态单帧 GIF：最多 256 色，alpha<128 记为透明
+  function encodeGIF(imageData, w, h) {
+    var data = imageData.data;
+    var total = w * h;
+    var i, p, idx, r, g, b, a;
+    var hasTrans = false;
+    for (p = 0; p < total; p++) {
+      if (data[p * 4 + 3] < 128) { hasTrans = true; break; }
+    }
+    var maxColors = hasTrans ? 255 : 256;
+
+    // 15 位颜色直方图（大图抽样建调色板）
+    var counts = new Uint32Array(32768);
+    var sumR = new Uint32Array(32768);
+    var sumG = new Uint32Array(32768);
+    var sumB = new Uint32Array(32768);
+    var step = total > 262144 ? Math.ceil(total / 262144) : 1;
+    for (p = 0; p < total; p += step) {
+      idx = p * 4;
+      if (data[idx + 3] < 128) { continue; }
+      r = data[idx]; g = data[idx + 1]; b = data[idx + 2];
+      var key = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+      counts[key]++;
+      sumR[key] += r;
+      sumG[key] += g;
+      sumB[key] += b;
+    }
+    var entries = [];
+    for (i = 0; i < 32768; i++) {
+      if (counts[i] > 0) {
+        entries.push({
+          r: (i >> 10) & 31, g: (i >> 5) & 31, b: i & 31,
+          count: counts[i], sr: sumR[i], sg: sumG[i], sb: sumB[i]
+        });
+      }
+    }
+    var palette = gifBuildPalette(entries, maxColors);
+    if (palette.length === 0) { palette = [[0, 0, 0]]; }
+    var transIndex = hasTrans ? 255 : -1;
+
+    // 每像素映射到最近的调色板颜色（15 位缓存加速）
+    var indices = new Uint8Array(total);
+    var cache = new Int16Array(32768);
+    for (i = 0; i < 32768; i++) { cache[i] = -1; }
+    for (p = 0; p < total; p++) {
+      idx = p * 4;
+      a = data[idx + 3];
+      if (a < 128) {
+        indices[p] = transIndex;
+        continue;
+      }
+      r = data[idx]; g = data[idx + 1]; b = data[idx + 2];
+      var ckey = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+      var cached = cache[ckey];
+      if (cached >= 0) {
+        indices[p] = cached;
+        continue;
+      }
+      var best = 0;
+      var bestDist = 1e18;
+      for (i = 0; i < palette.length; i++) {
+        var dr = r - palette[i][0];
+        var dg = g - palette[i][1];
+        var db = b - palette[i][2];
+        var dist = dr * dr + dg * dg + db * db;
+        if (dist < bestDist) { bestDist = dist; best = i; }
+      }
+      cache[ckey] = best;
+      indices[p] = best;
+    }
+
+    var lzw = gifLzw(indices);
+    var out = [];
+    var header = 'GIF89a';
+    for (i = 0; i < header.length; i++) { out.push(header.charCodeAt(i)); }
+    out.push(w & 255, (w >> 8) & 255, h & 255, (h >> 8) & 255);
+    out.push(247); // 全局调色板 256 色
+    out.push(0);   // 背景色索引
+    out.push(0);   // 像素宽高比
+    for (i = 0; i < 256; i++) {
+      if (i < palette.length) {
+        out.push(palette[i][0], palette[i][1], palette[i][2]);
+      } else {
+        out.push(0, 0, 0);
+      }
+    }
+    // 图形控制扩展（透明标记）
+    out.push(33, 249, 4, hasTrans ? 1 : 0, 0, 0, hasTrans ? transIndex : 0, 0);
+    // 图像描述符
+    out.push(44, 0, 0, 0, 0, w & 255, (w >> 8) & 255, h & 255, (h >> 8) & 255, 0);
+    out.push(8); // LZW 最小码长
+    var pos = 0;
+    while (pos < lzw.length) {
+      var blockLen = Math.min(255, lzw.length - pos);
+      out.push(blockLen);
+      for (i = 0; i < blockLen; i++) { out.push(lzw[pos + i]); }
+      pos += blockLen;
+    }
+    out.push(0);   // 数据结束
+    out.push(59);  // 文件尾 ;
+    return new Uint8Array(out);
+  }
+  //__ENCODERS_END__
+
+  function decodeErrorMessage(ext) {
+    if (ext === 'heic' || ext === 'heif') {
+      return '这张是 HEIC / HEIF 格式，多数安卓浏览器（包括 Via）无法解码，本地没法直接转。' +
+        '请先在相册里把它另存 / 导出为 JPG，或打开图片截图后再来压缩。' +
+        '苹果手机也可以在「设置 → 相机 → 格式」里改成「兼容性最高」，以后拍的照片就是 JPG。';
+    }
+    if (ext === 'tif' || ext === 'tiff') {
+      return '这张是 TIFF 格式，多数浏览器无法解码。请先在电脑上用画图 / Photoshop 等软件另存为 PNG 或 JPG，再来这里压缩转换。';
+    }
+    if (ext === 'avif') {
+      return '当前浏览器不支持解码 AVIF 图片。请换新版 Chrome 打开本页，或先把图片转成 JPG / PNG 再处理。';
+    }
+    if (ext === 'svg') {
+      return '这张 SVG 解析失败，可能文件已损坏，或引用了外部图片 / 字体。请检查 SVG 文件，或先在电脑上导出为 PNG 再处理。';
+    }
+    return '这张图片浏览器打不开，可能是格式不受支持或文件已损坏。可以先在相册里另存为 JPG，或截图后再压缩。';
+  }
+
+  function loadImageSrc(src, file, ext, fallbackW, fallbackH) {
+    var img = new Image();
+    img.onerror = function () {
+      showError(decodeErrorMessage(ext));
+    };
+    img.onload = function () {
+      sourceImg = img;
+      sourceName = file.name || 'image';
+      sourceBytes = file.size || 0;
+      sourceExt = ext;
+      sourceW = img.naturalWidth || img.width || fallbackW || 0;
+      sourceH = img.naturalHeight || img.height || fallbackH || 0;
+      if (!sourceW || !sourceH) {
+        showError(decodeErrorMessage(ext));
+        return;
+      }
+      origImg.src = src;
+      origName.innerHTML = '';
+      origName.appendChild(document.createTextNode(sourceName));
+      var fmtLabel = ext ? ext.toUpperCase() + ' · ' : '';
+      origInfo.innerHTML = fmtLabel + sourceW + ' × ' + sourceH + ' px · ' + formatBytes(sourceBytes);
+      origBox.style.display = 'block';
+      convertBtn.disabled = false;
+      convertBtn.innerHTML = '开始压缩转换';
+      process();
+    };
+    img.src = src;
+  }
+
+  function loadFile(file) {
+    if (!file) { return; }
+    hideError();
+    var ext = getExt(file.name);
+    var known = {
+      jpg: 1, jpeg: 1, png: 1, webp: 1, gif: 1, bmp: 1, svg: 1, avif: 1,
+      ico: 1, heic: 1, heif: 1, tif: 1, tiff: 1
+    };
+    var isImageType = file.type && file.type.indexOf('image/') === 0;
+    if (!isImageType && !known[ext]) {
+      showError('选中的不是图片文件，请重新选择。');
+      return;
+    }
+
+    var reader = new FileReader();
+    reader.onerror = function () {
+      showError('读取文件失败，请换一张图片试试。');
+    };
+
+    if (ext === 'svg' || file.type === 'image/svg+xml') {
+      reader.onload = function () {
+        var text = String(reader.result || '');
+        if (text.indexOf('<svg') < 0 && text.indexOf('<SVG') < 0) {
+          showError(decodeErrorMessage('svg'));
+          return;
+        }
+        var size = parseSvgSize(text);
+        var sized = applySvgSize(text, size.w, size.h);
+        var src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sized);
+        loadImageSrc(src, file, 'svg', size.w, size.h);
+      };
+      reader.readAsText(file);
+      return;
+    }
+
+    reader.onload = function () {
+      loadImageSrc(reader.result, file, ext, 0, 0);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function dataUrlBytes(dataUrl) {
+    var comma = dataUrl.indexOf(',');
+    var b64 = comma >= 0 ? dataUrl.substring(comma + 1) : dataUrl;
+    var padding = 0;
+    if (b64.length >= 2 && b64.substring(b64.length - 2) === '==') { padding = 2; }
+    else if (b64.length >= 1 && b64.charAt(b64.length - 1) === '=') { padding = 1; }
+    return Math.floor(b64.length * 3 / 4) - padding;
+  }
+
+  function process() {
+    if (!sourceImg) { return; }
+    hideError();
+
+    var targetW = sourceW;
+    var targetH = sourceH;
+    if (outFormat === 'ico') {
+      targetW = icoSize;
+      targetH = icoSize;
+    } else {
+      var maxW = parseInt(maxWidthInput.value, 10);
+      if (!isNaN(maxW) && maxW >= 16 && sourceW > maxW) {
+        targetW = maxW;
+        targetH = Math.max(1, Math.round(sourceH * maxW / sourceW));
+      }
+    }
+
+    var canvas = document.createElement('canvas');
+    canvas.width = targetW;
+    canvas.height = targetH;
+    var ctx = canvas.getContext('2d');
+    if (!ctx) {
+      showError('当前浏览器不支持图片处理（canvas），请换个浏览器试试。');
+      return;
+    }
+    if (outFormat === 'jpg' || outFormat === 'bmp') {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, targetW, targetH);
+    }
+    if (outFormat === 'ico') {
+      var scale = Math.min(icoSize / sourceW, icoSize / sourceH);
+      var dw = Math.max(1, Math.round(sourceW * scale));
+      var dh = Math.max(1, Math.round(sourceH * scale));
+      var dx = Math.floor((icoSize - dw) / 2);
+      var dy = Math.floor((icoSize - dh) / 2);
+      ctx.drawImage(sourceImg, dx, dy, dw, dh);
+    } else {
+      ctx.drawImage(sourceImg, 0, 0, targetW, targetH);
+    }
+
+    var quality = parseInt(qualityInput.value, 10);
+    if (isNaN(quality)) { quality = 82; }
+    quality = Math.max(10, Math.min(100, quality));
+
+    var notices = [];
+    if (sourceExt === 'gif') {
+      notices.push('原图是 GIF 动图时只取第一帧，输出为静态图片。');
+    }
+    var dataUrl = null;
+    var ext = outFormat;
+
+    try {
+      if (outFormat === 'bmp') {
+        var bmpBytes = encodeBMP(ctx.getImageData(0, 0, targetW, targetH), targetW, targetH);
+        dataUrl = 'data:image/bmp;base64,' + bytesToBase64(bmpBytes);
+        notices.push('BMP 是 24 位无损格式，不支持透明（已填白底），体积通常比较大。');
+      } else if (outFormat === 'gif') {
+        var gifBytes = encodeGIF(ctx.getImageData(0, 0, targetW, targetH), targetW, targetH);
+        dataUrl = 'data:image/gif;base64,' + bytesToBase64(gifBytes);
+        notices.push('GIF 输出为静态单帧、最多 256 色，照片可能出现色带；需要动图请保留原 GIF 文件。');
+      } else if (outFormat === 'ico') {
+        var pngUrl = canvas.toDataURL('image/png');
+        var pngB64 = pngUrl.substring(pngUrl.indexOf(',') + 1);
+        var icoBytes = encodeICO(base64ToBytes(pngB64), icoSize);
+        dataUrl = 'data:image/x-icon;base64,' + bytesToBase64(icoBytes);
+        notices.push('ICO 内嵌 PNG 图片，尺寸 ' + icoSize + ' × ' + icoSize + '，可用作网站 / 软件图标。长按存不了时请点下方下载按钮。');
+      } else {
+        var mime = 'image/jpeg';
+        if (outFormat === 'png') { mime = 'image/png'; }
+        if (outFormat === 'webp') { mime = 'image/webp'; }
+        if (outFormat === 'avif') { mime = 'image/avif'; }
+        dataUrl = canvas.toDataURL(mime, quality / 100);
+        // 浏览器不支持该格式输出时会回退成 PNG，靠前缀识别
+        if (dataUrl.indexOf('data:' + mime) !== 0) {
+          ext = 'png';
+          notices.push('当前浏览器不支持输出 ' + outFormat.toUpperCase() + '，已自动改成 PNG。想要更小体积可以选 JPG 或 WebP。');
+          dataUrl = canvas.toDataURL('image/png');
+        }
+      }
+    } catch (e) {
+      if (sourceExt === 'svg') {
+        showError('处理失败：这张 SVG 可能引用了外部图片或字体，浏览器不允许导出。请把外部资源嵌入 SVG，或先导出为 PNG 再处理。');
+      } else {
+        showError('处理失败，图片可能太大了。试着把最大宽度调小一点再转换。');
+      }
+      return;
+    }
+    if (!dataUrl) {
+      showError('处理失败，请换一张图片或换个输出格式试试。');
+      return;
+    }
+
+    var outBytes = dataUrlBytes(dataUrl);
+    resultImg.src = dataUrl;
+    statSize.innerHTML = targetW + ' × ' + targetH;
+    statBytes.innerHTML = formatBytes(outBytes);
+
+    if (sourceBytes > 0) {
+      var ratio = outBytes / sourceBytes * 100;
+      if (outBytes < sourceBytes) {
+        statRatio.innerHTML = '减小 ' + (100 - ratio).toFixed(1) + '%';
+        statRatio.className = 'v good';
+      } else {
+        statRatio.innerHTML = '增大 ' + (ratio - 100).toFixed(1) + '%';
+        statRatio.className = 'v bad';
+        if (ext === 'png') {
+          notices.push('PNG 是无损格式，照片转 PNG 往往比原图还大。想减小体积请选 JPG、WebP 或 AVIF。');
+        } else if (ext === 'jpg' || ext === 'webp' || ext === 'avif') {
+          notices.push('处理后比原图还大，可以把质量滑杆往左调，或减小最大宽度。');
+        }
+      }
+    } else {
+      statRatio.innerHTML = '-';
+      statRatio.className = 'v';
+    }
+
+    if (notices.length > 0) {
+      noticeBox.innerHTML = notices.join('<br>');
+      noticeBox.style.display = 'block';
+    } else {
+      noticeBox.style.display = 'none';
+      noticeBox.innerHTML = '';
+    }
+
+    downloadLink.href = dataUrl;
+    downloadLink.setAttribute('download', baseName(sourceName) + '_compressed.' + ext);
+    resultBox.style.display = 'block';
+  }
+
+  fileInput.addEventListener('change', function () {
+    if (fileInput.files && fileInput.files.length > 0) {
+      loadFile(fileInput.files[0]);
+    }
+    // 清空以便重复选同一张图也能触发 change
+    fileInput.value = '';
+  }, false);
+
+  // 桌面端拖放
+  dropZone.addEventListener('dragover', function (e) {
+    e.preventDefault();
+    dropZone.className = 'drop drag';
+  }, false);
+  dropZone.addEventListener('dragleave', function () {
+    dropZone.className = 'drop';
+  }, false);
+  dropZone.addEventListener('drop', function (e) {
+    e.preventDefault();
+    dropZone.className = 'drop';
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      loadFile(e.dataTransfer.files[0]);
+    }
+  }, false);
+
+  // 最大宽度快捷选项
+  var chips = widthChips.getElementsByTagName('button');
+  function syncChips() {
+    var i;
+    for (i = 0; i < chips.length; i++) {
+      if (chips[i].getAttribute('data-w') === maxWidthInput.value) {
+        chips[i].className = 'chip active';
+      } else {
+        chips[i].className = 'chip';
+      }
+    }
+  }
+  function chipClick(btn) {
+    return function () {
+      maxWidthInput.value = btn.getAttribute('data-w');
+      syncChips();
+      process();
+    };
+  }
+  var i;
+  for (i = 0; i < chips.length; i++) {
+    chips[i].addEventListener('click', chipClick(chips[i]), false);
+  }
+  maxWidthInput.addEventListener('change', function () {
+    syncChips();
+    process();
+  }, false);
+
+  // 质量滑杆：滑动时只更新数字，松手（change）才重新处理，避免大图卡顿
+  qualityInput.addEventListener('input', function () {
+    qualityVal.innerHTML = qualityInput.value;
+  }, false);
+  qualityInput.addEventListener('change', function () {
+    qualityVal.innerHTML = qualityInput.value;
+    process();
+  }, false);
+
+  // 输出格式
+  var qualityHints = {
+    jpg: '常用 75～85，体积和画质比较平衡。',
+    webp: '常用 75～85，体积和画质比较平衡。',
+    avif: 'AVIF 压缩率更高，常用 60～80；浏览器不支持时会自动回退 PNG 并提示。',
+    png: 'PNG 是无损格式，质量滑杆对它不起作用。',
+    bmp: 'BMP 是无损格式，质量滑杆对它不起作用，体积通常较大。',
+    gif: 'GIF 最多 256 色，质量滑杆不起作用；减小最大宽度能明显减小体积。',
+    ico: 'ICO 内嵌无损 PNG，质量滑杆不起作用。'
+  };
+  function updateFormatUI() {
+    var noQuality = (outFormat === 'png' || outFormat === 'bmp' ||
+      outFormat === 'gif' || outFormat === 'ico');
+    qualityField.className = noQuality ? 'field dim' : 'field';
+    qualityHint.innerHTML = qualityHints[outFormat] || qualityHints.jpg;
+    icoField.style.display = outFormat === 'ico' ? 'block' : 'none';
+  }
+  var fmtBtns = formatSeg.getElementsByTagName('button');
+  function fmtClick(btn) {
+    return function () {
+      var j;
+      for (j = 0; j < fmtBtns.length; j++) { fmtBtns[j].className = ''; }
+      btn.className = 'active';
+      outFormat = btn.getAttribute('data-fmt');
+      updateFormatUI();
+      process();
+    };
+  }
+  for (i = 0; i < fmtBtns.length; i++) {
+    fmtBtns[i].addEventListener('click', fmtClick(fmtBtns[i]), false);
+  }
+
+  // ICO 尺寸快捷选项
+  var icoBtns = icoChips.getElementsByTagName('button');
+  function icoClick(btn) {
+    return function () {
+      var j;
+      for (j = 0; j < icoBtns.length; j++) { icoBtns[j].className = 'chip'; }
+      btn.className = 'chip active';
+      icoSize = parseInt(btn.getAttribute('data-s'), 10) || 64;
+      process();
+    };
+  }
+  for (i = 0; i < icoBtns.length; i++) {
+    icoBtns[i].addEventListener('click', icoClick(icoBtns[i]), false);
+  }
+
+  convertBtn.addEventListener('click', function () {
+    process();
+    if (resultBox.style.display === 'block' && resultBox.scrollIntoView) {
+      resultBox.scrollIntoView();
+    }
+  }, false);
+})();
+</script>
+</body>
+</html>
